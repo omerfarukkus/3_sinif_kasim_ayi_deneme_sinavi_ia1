@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3. Sınıf Kasım Ayı Tarama Testi</title>
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+body {
+font-family: 'Quicksand', sans-serif;
+background-color: #212529; /* Dark page background */
+color: white;
+overflow-x: hidden;
+touch-action: manipulation; /* Improves touch response on mobile */
+}
+
+/* Card Container styling to match the image border */
+.game-card {
+background-color: #2c3338; /* Dark grey inner card */
+border: 12px solid #6d4c41; /* Brownish border like the image */
+border-radius: 2rem;
+box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+/* 3D Button Styles */
+.btn-3d {
+transition: all 0.1s;
+border-bottom-width: 6px;
+border-radius: 1rem;
+position: relative;
+top: 0;
+}
+
+.btn-3d:active {
+top: 4px;
+border-bottom-width: 2px;
+}
+
+/* Option Colors */
+.opt-blue { background-color: #4285F4; border-color: #2a65c7; }
+.opt-pink { background-color: #EA4385; border-color: #b82b63; }
+.opt-green { background-color: #34A853; border-color: #247c3a; }
+.opt-orange { background-color: #FBBC05; border-color: #c49203; } /* Fallback/Extra */
+
+.opt-blue:hover { background-color: #5294ff; }
+.opt-pink:hover { background-color: #ff5e9d; }
+.opt-green:hover { background-color: #42bd63; }
+
+/* Incorrect/Correct animations */
+.shake {
+animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+}
+
+@keyframes shake {
+10%, 90% { transform: translate3d(-1px, 0, 0); }
+20%, 80% { transform: translate3d(2px, 0, 0); }
+30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+40%, 60% { transform: translate3d(4px, 0, 0); }
+}
+
+.life-icon {
+transition: opacity 0.5s, transform 0.5s;
+}
+.life-lost {
+opacity: 0.2;
+transform: scale(0.8) rotate(45deg);
+filter: grayscale(100%);
+}
+
+/* Custom Scrollbar for question text if it gets too long */
+.question-text::-webkit-scrollbar {
+width: 6px;
+}
+.question-text::-webkit-scrollbar-thumb {
+background-color: #6d4c41;
+border-radius: 10px;
+}
+</style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 select-none">
+
+<!-- Start Screen -->
+<div id="start-screen" class="game-card w-full max-w-2xl p-8 text-center flex flex-col items-center justify-center min-h-[500px]">
+<h1 class="text-4xl font-bold mb-4 text-yellow-400">3. Sınıf Süper Test</h1>
+<p class="text-xl mb-8 text-gray-300">Kasım Ayı Konuları (25 Soru)</p>
+
+<div class="flex gap-4 mb-8">
+<div class="bg-gray-700 p-3 rounded-xl flex flex-col items-center">
+<span class="text-2xl">🇹🇷</span>
+<span class="text-sm">Türkçe</span>
+</div>
+<div class="bg-gray-700 p-3 rounded-xl flex flex-col items-center">
+<span class="text-2xl">➗</span>
+<span class="text-sm">Mat.</span>
+</div>
+<div class="bg-gray-700 p-3 rounded-xl flex flex-col items-center">
+<span class="text-2xl">🧬</span>
+<span class="text-sm">Fen</span>
+</div>
+<div class="bg-gray-700 p-3 rounded-xl flex flex-col items-center">
+<span class="text-2xl">🌍</span>
+<span class="text-sm">Hayat</span>
+</div>
+<div class="bg-gray-700 p-3 rounded-xl flex flex-col items-center">
+<span class="text-2xl">🇬🇧</span>
+<span class="text-sm">İng.</span>
+</div>
+</div>
+
+<p class="mb-8 bg-gray-800 p-4 rounded-lg border border-gray-600">
+Toplam 5 canın var ✏️<br>
+Her yanlışta 1 can gider.<br>
+Hazır mısın?
+</p>
+
+<button onclick="startGame()" class="btn-3d opt-green text-white font-bold py-4 px-12 text-xl w-full max-w-xs">
+BAŞLA
+</button>
+</div>
+
+<!-- Game Screen -->
+<div id="game-screen" class="hidden game-card w-full max-w-2xl p-6 relative min-h-[600px] flex flex-col">
+
+<!-- Feedback Overlay (Yeni Eklenen Kısım) -->
+<div id="feedback-overlay" class="hidden absolute inset-0 bg-black/80 z-50 flex items-center justify-center rounded-[1.5rem] transition-opacity duration-300">
+<h2 id="feedback-text" class="text-6xl font-extrabold text-white drop-shadow-md"></h2>
+</div>
+
+<!-- Header: Lives and Counter -->
+<div class="flex justify-between items-center mb-6">
+<div id="lives-container" class="flex gap-1 text-2xl">
+<!-- Pencils will be injected here -->
+</div>
+<div class="font-bold text-gray-400 text-lg">
+<span id="current-q">1</span>/<span id="total-q">25</span>
+</div>
+</div>
+
+<!-- Subject Badge -->
+<div class="flex justify-center mb-4">
+<span id="subject-badge" class="bg-gray-700 text-yellow-400 text-sm font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+DERS
+</span>
+</div>
+
+<!-- Question Area -->
+<div class="flex-grow flex items-center justify-center mb-8">
+<h2 id="question-text" class="text-2xl md:text-3xl font-bold text-center leading-snug question-text max-h-[200px] overflow-y-auto">
+Soru yükleniyor...
+</h2>
+</div>
+
+<!-- Options Area -->
+<div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+<!-- Buttons will be injected here -->
+</div>
+
+</div>
+
+<!-- Result Screen -->
+<div id="result-screen" class="hidden game-card w-full max-w-2xl p-8 text-center flex flex-col items-center justify-center min-h-[500px]">
+<div id="result-emoji" class="text-6xl mb-4">🏆</div>
+<h2 id="result-title" class="text-3xl font-bold mb-2">Test Bitti!</h2>
+<p id="result-msg" class="text-xl text-gray-300 mb-8">Puanın hesaplanıyor...</p>
+
+<div class="bg-gray-800 rounded-xl p-6 mb-8 w-full">
+<div class="flex justify-between mb-2">
+<span>Doğru:</span>
+<span id="score-correct" class="text-green-400 font-bold">0</span>
+</div>
+<div class="flex justify-between">
+<span>Kalan Can:</span>
+<span id="score-lives" class="text-yellow-400 font-bold">0</span>
+</div>
+</div>
+
+<button onclick="location.reload()" class="btn-3d opt-blue text-white font-bold py-4 px-10 text-xl w-full max-w-xs">
+TEKRAR OYNA
+</button>
+</div>
+
+<script>
+// --- DATA ---
+const questions = [
+// TÜRKÇE (1-5)
+{
+subject: "Türkçe",
+q: "\"Kara\" kelimesinin eş anlamlısı hangisidir?",
+options: ["Ak", "Siyah", "Beyaz"],
+correct: 1
+},
+{
+subject: "Türkçe",
+q: "Hangi kelime sözlükte diğerlerinden önce gelir?",
+options: ["Elma", "Erik", "Ekmek"],
+correct: 2 // Ekmek (k), Elma (l), Erik (r)
+},
+{
+subject: "Türkçe",
+q: "\"Öğrenci\" kelimesi kaç hecelidir?",
+options: ["2", "3", "4"],
+correct: 1 // Öğ-ren-ci
+},
+{
+subject: "Türkçe",
+q: "Aşağıdakilerden hangisi bir hayal ürünü ifadedir?",
+options: ["Çiçekler konuştu.", "Kuşlar uçtu.", "Bebek ağladı."],
+correct: 0
+},
+{
+subject: "Türkçe",
+q: "\"Yaşlı\" kelimesinin zıt anlamlısı nedir?",
+options: ["İhtiyar", "Genç", "Büyük"],
+correct: 1
+},
+// MATEMATİK (6-10)
+{
+subject: "Matematik",
+q: "3 basamaklı en küçük tek sayı kaçtır?",
+options: ["100", "101", "103"],
+correct: 1
+},
+{
+subject: "Matematik",
+q: "245 + 132 işleminin sonucu kaçtır?",
+options: ["377", "367", "387"],
+correct: 0
+},
+{
+subject: "Matematik",
+q: "Ali'nin kumbarasında 125 TL vardı. Babası 150 TL daha verdi. Ali'nin toplam kaç TL'si oldu?",
+options: ["265 TL", "275 TL", "285 TL"],
+correct: 1
+},
+{
+subject: "Matematik",
+q: "584 - 231 işleminin sonucu kaçtır?",
+options: ["353", "343", "363"],
+correct: 0
+},
+{
+subject: "Matematik",
+q: "Bir fırıncı sabah 450 ekmek pişirdi. Öğleye kadar 210 tanesini sattı. Geriye kaç ekmek kaldı?",
+options: ["230", "240", "250"],
+correct: 1
+},
+// FEN BİLİMLERİ (11-15)
+{
+subject: "Fen Bilimleri",
+q: "Lunaparktaki dönme dolabın hareketi nasıldır?",
+options: ["Sallanma", "Dönme", "Hızlanma"],
+correct: 1
+},
+{
+subject: "Fen Bilimleri",
+q: "Çekmeceyi açarken hangi kuvveti uygularız?",
+options: ["İtme", "Çekme", "Döndürme"],
+correct: 1
+},
+{
+subject: "Fen Bilimleri",
+q: "Hareket eden bir cisme, hareketine TERS yönde kuvvet uygularsak ne olur?",
+options: ["Hızlanır", "Yavaşlar", "Şekli değişir"],
+correct: 1
+},
+{
+subject: "Fen Bilimleri",
+q: "Salıncakta sallanan çocuğun hareketi hangisidir?",
+options: ["Sallanma", "Dönme", "Yavaşlama"],
+correct: 0
+},
+{
+subject: "Fen Bilimleri",
+q: "Aşağıdakilerden hangisi kuvvetin etkilerinden DEĞİLDİR?",
+options: ["Şekil değiştirme", "Hareket ettirme", "Renk değiştirme"],
+correct: 2
+},
+// HAYAT BİLGİSİ (16-20)
+{
+subject: "Hayat Bilgisi",
+q: "Kroki çizerken hangisi KULLANILMAZ?",
+options: ["Ölçek (Belirli bir oran)", "Semboller", "Geometrik şekiller"],
+correct: 0
+},
+{
+subject: "Hayat Bilgisi",
+q: "Dedemizin babası bizim neyimiz olur?",
+options: ["Dayımız", "Amcamız", "Büyük babamız"],
+correct: 2
+},
+{
+subject: "Hayat Bilgisi",
+q: "Aşağıdakilerden hangisi milli kültürümüze ait bir ögedir?",
+options: ["Pizza", "Hamburger", "Türk Kahvesi"],
+correct: 2
+},
+{
+subject: "Hayat Bilgisi",
+q: "Cumhuriyet hangi yılda ilan edilmiştir?",
+options: ["1919", "1920", "1923"],
+correct: 2
+},
+{
+subject: "Hayat Bilgisi",
+q: "Komşuluk ilişkilerinde hangisi önemlidir?",
+options: ["Yardımlaşma", "Küs kalma", "Gürültü yapma"],
+correct: 0
+},
+// İNGİLİZCE (21-25)
+{
+subject: "İngilizce",
+q: "\"Mother\" kelimesinin Türkçe karşılığı nedir?",
+options: ["Baba", "Anne", "Kardeş"],
+correct: 1
+},
+{
+subject: "İngilizce",
+q: "Hangisi bir sayıdır?",
+options: ["Blue", "Ten", "Book"],
+correct: 1
+},
+{
+subject: "İngilizce",
+q: "\"This is my father.\" cümlesi ne anlama gelir?",
+options: ["Bu benim babam.", "Bu benim kardeşim.", "Bu benim annem."],
+correct: 0
+},
+{
+subject: "İngilizce",
+q: "Aşağıdakilerden hangisi bir okul eşyasıdır?",
+options: ["Pencil", "Apple", "Dog"],
+correct: 0
+},
+{
+subject: "İngilizce",
+q: "\"Good morning\" ne demektir?",
+options: ["İyi akşamlar", "Günaydın", "İyi geceler"],
+correct: 1
+}
+];
+
+// --- GAME STATE ---
+let currentIdx = 0;
+let lives = 5;
+let score = 0;
+let isProcessing = false;
+
+// --- DOM ELEMENTS ---
+const startScreen = document.getElementById('start-screen');
+const gameScreen = document.getElementById('game-screen');
+const resultScreen = document.getElementById('result-screen');
+const livesContainer = document.getElementById('lives-container');
+const questionText = document.getElementById('question-text');
+const optionsContainer = document.getElementById('options-container');
+const currentQEl = document.getElementById('current-q');
+const totalQEl = document.getElementById('total-q');
+const subjectBadge = document.getElementById('subject-badge');
+
+// --- FUNCTIONS ---
+
+function startGame() {
+startScreen.classList.add('hidden');
+gameScreen.classList.remove('hidden');
+// Overlay'in gizli olduğundan emin ol
+document.getElementById('feedback-overlay').classList.add('hidden');
+initLives();
+loadQuestion();
+}
+
+function initLives() {
+livesContainer.innerHTML = '';
+for(let i=0; i<5; i++) {
+const pencil = document.createElement('span');
+pencil.textContent = '✏️';
+pencil.className = 'life-icon';
+pencil.id = `life-${i}`;
+livesContainer.appendChild(pencil);
+}
+}
+
+function loadQuestion() {
+// Her soru yüklendiğinde overlay'i gizle
+document.getElementById('feedback-overlay').classList.add('hidden');
+
+if (currentIdx >= questions.length) {
+endGame(true);
+return;
+}
+
+const q = questions[currentIdx];
+questionText.textContent = q.q;
+currentQEl.textContent = currentIdx + 1;
+subjectBadge.textContent = q.subject;
+
+// Set subject badge color dynamically
+if(q.subject === "Türkçe") subjectBadge.className = "bg-red-900 text-red-200 text-sm font-bold px-3 py-1 rounded-full uppercase tracking-wider";
+if(q.subject === "Matematik") subjectBadge.className = "bg-blue-900 text-blue-200 text-sm font-bold px-3 py-1 rounded-full uppercase tracking-wider";
+if(q.subject === "Fen Bilimleri") subjectBadge.className = "bg-green-900 text-green-200 text-sm font-bold px-3 py-1 rounded-full uppercase tracking-wider";
+if(q.subject === "Hayat Bilgisi") subjectBadge.className = "bg-yellow-900 text-yellow-200 text-sm font-bold px-3 py-1 rounded-full uppercase tracking-wider";
+if(q.subject === "İngilizce") subjectBadge.className = "bg-purple-900 text-purple-200 text-sm font-bold px-3 py-1 rounded-full uppercase tracking-wider";
+
+
+optionsContainer.innerHTML = '';
+
+// Button Colors Cycle
+const styles = ['opt-blue', 'opt-pink', 'opt-green'];
+
+q.options.forEach((opt, index) => {
+const btn = document.createElement('button');
+btn.textContent = opt;
+// Add base classes
+btn.className = `btn-3d ${styles[index]} text-white font-bold py-4 px-6 text-lg md:text-xl rounded-xl w-full h-full flex items-center justify-center`;
+
+// If there are 3 options, make the last one span full width on desktop if needed, 
+// but grid-cols-2 usually handles 3 items as 2 top, 1 bottom left.
+// Let's make the 3rd item span 2 columns on medium screens for symmetry.
+if (index === 2) {
+btn.classList.add('md:col-span-2');
+}
+
+btn.onclick = () => checkAnswer(index, btn, q.correct);
+optionsContainer.appendChild(btn);
+});
+
+isProcessing = false;
+}
+
+function checkAnswer(selectedIndex, btnElement, correctIndex) {
+if (isProcessing) return;
+isProcessing = true;
+
+const feedbackOverlay = document.getElementById('feedback-overlay');
+const feedbackText = document.getElementById('feedback-text');
+
+if (selectedIndex === correctIndex) {
+// Correct
+btnElement.innerHTML = "✅ " + btnElement.textContent;
+
+// Overlay Göster - DOĞRU
+feedbackText.textContent = "DOĞRU! 🤩";
+feedbackText.className = "text-5xl md:text-6xl font-extrabold text-green-400 drop-shadow-lg animate-bounce";
+feedbackOverlay.classList.remove('hidden');
+
+score++;
+setTimeout(() => {
+currentIdx++;
+loadQuestion();
+}, 1200); // Süreyi biraz uzattım ki yazı okunsun
+} else {
+// Wrong
+btnElement.innerHTML = "❌ " + btnElement.textContent;
+btnElement.classList.add('shake');
+
+// Overlay Göster - YANLIŞ
+feedbackText.textContent = "YANLIŞ! 😔";
+feedbackText.className = "text-5xl md:text-6xl font-extrabold text-red-500 drop-shadow-lg"; // Shake buton zaten sallanıyor, yazı sabit dursa daha iyi okunur
+feedbackOverlay.classList.remove('hidden');
+
+// Lose Life
+const lifeEl = document.getElementById(`life-${lives-1}`);
+if (lifeEl) {
+lifeEl.classList.add('life-lost');
+}
+lives--;
+
+setTimeout(() => {
+if (lives <= 0) {
+endGame(false);
+} else {
+currentIdx++;
+loadQuestion();
+}
+}, 1500); // Yanlışta biraz daha uzun kalsın
+}
+}
+
+function endGame(completed) {
+// Oyunu bitirirken overlay'i temizle
+document.getElementById('feedback-overlay').classList.add('hidden');
+
+gameScreen.classList.add('hidden');
+resultScreen.classList.remove('hidden');
+
+const resultEmoji = document.getElementById('result-emoji');
+const resultTitle = document.getElementById('result-title');
+const resultMsg = document.getElementById('result-msg');
+const scoreCorrect = document.getElementById('score-correct');
+const scoreLives = document.getElementById('score-lives');
+
+scoreCorrect.textContent = score;
+scoreLives.textContent = lives;
+
+if (completed) {
+resultEmoji.textContent = "🎉";
+resultTitle.textContent = "Tebrikler!";
+if (score === 25) {
+resultMsg.textContent = "Mükemmel! Hepsini bildin.";
+} else {
+resultMsg.textContent = "Testi başarıyla tamamladın.";
+}
+} else {
+resultEmoji.textContent = "😔";
+resultTitle.textContent = "Canların Bitti";
+resultMsg.textContent = "Biraz daha çalışıp tekrar dene!";
+}
+}
+
+</script>
+</body>
+</html>
